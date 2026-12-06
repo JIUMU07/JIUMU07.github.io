@@ -795,7 +795,15 @@ body:not(.home-profile) {
     --pf-border: var(--line);
     --pf-border-focus: var(--accent);
     --pf-border-radius: var(--radius);
-    --pf-mark: var(--accent-soft);
+    /* 注意 --pf-mark 是 <mark> 的「文字色」，不是底色。
+       组件规则是 background:transparent + color:var(--pf-mark) + weight 500，
+       所以这里必须给一个深色文字；先前误填 --accent-soft（浅底蓝）导致
+       命中的关键词白底浅字，对比度 1.16，肉眼几乎看不见。 */
+    --pf-mark: var(--accent);
+    /* 组件默认 --pf-text-muted 是 #767676，落在本站纸色 #f3f0ea 上只有 3.99，
+       低于 AA 的 4.5；换成站点 muted 令牌（#6c6c6c → 4.62）。
+       它同时供 placeholder、空状态、搜索图标使用，白底卡片上同样达标。 */
+    --pf-text-muted: var(--muted);
 }
 .search-page pagefind-input,
 .search-page pagefind-summary,
