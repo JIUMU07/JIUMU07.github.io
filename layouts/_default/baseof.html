@@ -81,19 +81,48 @@
                 s.type = 'module';
                 s.src = '/pagefind/pagefind-component-ui.js';
                 s.onload = function () {
+                    // 中文单字切分：索引端由 pf-prep 在相邻 CJK 之间插入 U+200B，
+                    // 查询端必须同样按单字切分才能命中（pagefind #987）。
+                    // 原先只补了 getInstance('default')，现在改为包住实例管理器，
+                    // 任何新建实例（modal / searchbox / /search/ 页）都会自动补上。
+                    function splitCJK(term) {
+                        try {
+                            return String(term == null ? '' : term)
+                                .replace(/([\u3400-\u9fff\uf900-\ufaff])(?=[\u3400-\u9fff\uf900-\ufaff])/g, '$1 ');
+                        } catch (e) { return term; }
+                    }
+                    function patchInstance(inst) {
+                        if (!inst || inst.__cjkPatched) return;
+                        inst.__cjkPatched = true;
+                        if (typeof inst.__search__ === 'function') {
+                            // 优先只替换真正送进索引的查询词：searchTerm 保持原样，
+                            // 摘要里就不会把「电子」显示成「电 子」。
+                            var origSearch = inst.__search__.bind(inst);
+                            inst.__search__ = function (term, filters) {
+                                return origSearch(splitCJK(term), filters);
+                            };
+                        } else {
+                            // 兜底：内部方法改名时退回包 triggerSearch——
+                            // 结果仍然正确，只是摘要会把查询词拆开显示。
+                            var origTrigger = inst.triggerSearch.bind(inst);
+                            inst.triggerSearch = function (term) {
+                                return origTrigger(splitCJK(term));
+                            };
+                        }
+                    }
                     function patch() {
                         if (!window.PagefindComponents || !window.PagefindComponents.getInstanceManager) return false;
-                        var inst = window.PagefindComponents.getInstanceManager().getInstance('default');
-                        if (!inst || inst.__cjkPatched) return true;
-                        inst.__cjkPatched = true;
-                        var orig = inst.triggerSearch.bind(inst);
-                        inst.triggerSearch = function (term) {
-                            try {
-                                term = String(term == null ? '' : term)
-                                    .replace(/([\u3400-\u9fff\uf900-\ufaff])(?=[\u3400-\u9fff\uf900-\ufaff])/g, '$1 ');
-                            } catch (e) {}
-                            return orig(term);
-                        };
+                        var mgr = window.PagefindComponents.getInstanceManager();
+                        if (!mgr.__cjkWrapped) {
+                            mgr.__cjkWrapped = true;
+                            var origGet = mgr.getInstance.bind(mgr);
+                            mgr.getInstance = function (id, opts) {
+                                var inst = origGet(id, opts);
+                                patchInstance(inst);
+                                return inst;
+                            };
+                            try { patchInstance(origGet('default')); } catch (e) {}
+                        }
                         return true;
                     }
                     if (!patch()) {
