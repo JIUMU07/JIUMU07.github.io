@@ -9,13 +9,14 @@
 {{- define "main" }}
 
 <header class="page-header">
-    <h1 style="text-align: center;">{{- (printf "%s&nbsp;" .Title ) | htmlUnescape -}}
-        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
+    {{- /* 标题与放大镜图标的间距交给 CSS（.search-title svg 的 margin-left），
+           原来靠「标题 + &nbsp;」拼宽度：内联 style 绕过了设计令牌，
+           换个字号就得回来改模板。 */ -}}
+    <h1 class="search-title">{{ .Title }}<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-    </h1>
+        </svg></h1>
     {{- if .Description }}
     <div class="post-description">
         {{ .Description }}
