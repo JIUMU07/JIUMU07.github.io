@@ -19,6 +19,29 @@ taxonomies:
   category: categories
   tag: tags
 
+# 让 static/images 同时挂到 assets/images：
+# 封面图仍然发布在 /images/covers/*.jpg（OG、外部引用、旧链接不变），
+# 同时模板里可以用 resources.Get 读取原图并生成 WebP/多尺寸版本。
+# 声明 mounts 会覆盖 Hugo 的默认挂载，所以下面把默认的七项都显式列出。
+module:
+  mounts:
+    - source: assets
+      target: assets
+    - source: static/images
+      target: assets/images
+    - source: static
+      target: static
+    - source: content
+      target: content
+    - source: data
+      target: data
+    - source: layouts
+      target: layouts
+    - source: i18n
+      target: i18n
+    - source: archetypes
+      target: archetypes
+
 # PWA manifest（主题 layouts/index.manifest.json 需要此输出格式）
 # Hugo 内置 manifest+json 的后缀是 webmanifest，这里改成 json 以匹配主题模板
 mediaTypes:
