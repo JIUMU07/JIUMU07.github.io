@@ -14,6 +14,12 @@
 
 <head>
     {{- partial "head.html" . }}
+    {{- /* 2026-12：搜索页提前拉取 component UI 模块，和首屏 CSS/字体并行。
+       原来 __pfLoad 要等 DOMContentLoaded 才 inject module，component JS 的
+       1.3s 下载完全串在页面加载之后；modulepreload 只影响搜索页，不增加其他页请求。 */ -}}
+    {{- if and (eq .Layout "search") (ne (site.Params.pagefind.searchUI | default "modal") "off") }}
+    <link rel="modulepreload" href="/pagefind/pagefind-component-ui.js">
+    {{- end }}
     {{- /* 2026-12：Pagefind 的 CSS（约 43KB）移出首屏。
        原先是 preload + onload 切 stylesheet，虽然不阻塞渲染，但仍占用首屏
        带宽并触发一次额外的样式重算；搜索是低频操作，改为首次打开搜索时
