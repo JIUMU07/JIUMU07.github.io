@@ -18,7 +18,6 @@
     --radius-lg: 18px;
     --shadow-card: 0 1px 2px rgba(31, 35, 40, 0.05), 0 4px 14px rgba(31, 35, 40, 0.06);
     --shadow-card-hover: 0 2px 6px rgba(31, 35, 40, 0.07), 0 10px 28px rgba(31, 35, 40, 0.10);
-    --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
     --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
         "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
 
@@ -98,15 +97,21 @@ body {
     font-family: var(--font-sans);
 }
 
-/* ---------- 3. 字体与排版（任务书 §4.5） ---------- */
-/* 标题衬线，正文无衬线 */
+/* ---------- 3. 字体与排版（任务书 §4.5） ----------
+   标题与正文统一走系统 UI 字体（--font-sans）。
+   原先标题用 --font-serif（"Noto Serif SC", … , "SimSun"）：装了思源宋体的机器
+   看着不错，但访客机器多半只有 Windows 自带字体，中文会落到 SimSun 上——
+   实测同一串文字，SimSun 600px、Noto Serif SC 588px，宽度即可区分出实际命中的是哪个。
+   宋体细笔画在 1x 屏发虚，且与正文的苹方/雅黑混排风格不统一。
+   自托管思源宋体子集要 +300–600KB，对首屏是净负担，故放弃衬线方案。
+   若要恢复：把这组的 font-family 换回衬线栈即可（提交 e523889 里有原值）。 */
 .post-title,
 .first-entry .entry-header h1,
 .page-header h1,
 .entry-header h2,
 .home-hero .hero-name,
 .featured-entry .entry-header h2 {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     letter-spacing: 0.01em;
 }
 
@@ -206,7 +211,7 @@ button.menu-toggle {
     justify-content: center;
 }
 .entry-card-cover.grad span {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-weight: 600;
     font-size: 26px;
     letter-spacing: 2px;
@@ -264,6 +269,17 @@ button.menu-toggle {
     align-items: center;
     gap: 18px;
     margin: 34px 0 26px;
+}
+/* 首屏 hero 与内容列对齐（>900px 侧栏在右侧时）
+   首页 .main 1116px 是为容纳侧栏加宽的，hero 若铺满就成了 1068px，
+   副标一行能拉到 888px，而正文行宽只有 720px。
+   这里让 hero 与卡片列同宽：1068 - 280（侧栏）- 24（gap）= 764，
+   于是头像左边线对上卡片左边线、hero 右边线对上卡片右边线。
+   ≤900px 时侧栏移到列表下方、单列布局，hero 恢复满宽（见下方 900 断点）。 */
+@media (min-width: 901px) {
+    .home-hero {
+        max-width: calc(100% - 280px - var(--gap));
+    }
 }
 .hero-avatar {
     width: 72px;
@@ -638,7 +654,7 @@ body:not(.home-profile) {
     padding: 72px 0 48px;
 }
 .page-404 .code {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     font-size: 64px;
     line-height: 1.2;
     color: var(--accent);
