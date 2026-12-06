@@ -22,18 +22,36 @@
 {{- with $page.Params.tags -}}{{- $firstTag = index . 0 -}}{{- end -}}
 
 {{- if $imgPath -}}
-{{- /* 有图：优先页面 bundle 资源，其次按路径引用（支持绝对/相对/外链） */ -}}
+{{- /* 有图：优先页面 bundle 资源 → assets 里的同名图（static/images 已挂载到
+       assets/images，见 hugo.yaml）→ 外链 → 普通路径。
+       assets 分支会生成 480w / 960w 两个 WebP，原图 1280×720 只在 OG 用：
+       移动端卡片实际显示宽度 ~330px，直接发 1280 宽的 JPEG 是 LCP 的主要成本。 */ -}}
+{{- $alt := $page.Title | plainify -}}
+{{- $load := cond $eager "eager" "lazy" -}}
+{{- $assetPath := strings.TrimPrefix "/" $imgPath -}}
 <figure class="entry-card-cover">
     {{- $imgRes := ($page.Resources.ByType "image").GetMatch (printf "*%s*" $imgPath) -}}
     {{- if $imgRes -}}
-        <img src="{{ $imgRes.RelPermalink }}" alt="{{ $page.Title | plainify }}"
-            loading="{{ if $eager }}eager{{ else }}lazy{{ end }}" decoding="async">
+        <img src="{{ $imgRes.RelPermalink }}" alt="{{ $alt }}"
+            loading="{{ $load }}" decoding="async">
     {{- else if or (hasPrefix $imgPath "http://") (hasPrefix $imgPath "https://") -}}
-        <img src="{{ $imgPath }}" alt="{{ $page.Title | plainify }}"
-            loading="{{ if $eager }}eager{{ else }}lazy{{ end }}" decoding="async">
+        <img src="{{ $imgPath }}" alt="{{ $alt }}"
+            loading="{{ $load }}" decoding="async">
     {{- else -}}
-        <img src="{{ $imgPath | relURL }}" alt="{{ $page.Title | plainify }}"
-            loading="{{ if $eager }}eager{{ else }}lazy{{ end }}" decoding="async">
+        {{- $src := resources.Get $assetPath -}}
+        {{- if and $src (eq $src.ResourceType "image") -}}
+            {{- $small := $src.Resize "480x webp q78" -}}
+            {{- $large := $src.Resize "960x webp q80" -}}
+            <img src="{{ $large.RelPermalink }}"
+                srcset="{{ $small.RelPermalink }} {{ $small.Width }}w, {{ $large.RelPermalink }} {{ $large.Width }}w"
+                sizes="(max-width: 700px) calc(100vw - 68px), 660px"
+                width="{{ $src.Width }}" height="{{ $src.Height }}"
+                alt="{{ $alt }}" loading="{{ $load }}" decoding="async"
+                {{- if $eager }} fetchpriority="high"{{ end }}>
+        {{- else -}}
+            <img src="{{ $imgPath | relURL }}" alt="{{ $alt }}"
+                loading="{{ $load }}" decoding="async">
+        {{- end -}}
     {{- end -}}
 </figure>
 {{- else -}}

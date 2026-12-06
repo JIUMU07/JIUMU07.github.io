@@ -81,12 +81,22 @@
         });
     }
 
-    /* ---------- 3. 中窄屏 TOC 默认折叠（≤1150px 时 TOC 转为文档流内面板） ---------- */
-    function initMobileToc() {
+    /* ---------- 3. TOC 展开状态 ----------
+       HTML 里 <details> 默认折叠（见 layouts/partials/toc.html）：
+       窄屏 TOC 在文档流内，不能等服务端输出展开后再由 JS 收起，
+       否则整篇文章会上移，CLS 0.49。
+       宽屏（>1150px）TOC 是 position:fixed 侧栏，展开不影响正文布局，
+       在这里补上 open，保持原来的「进入文章即见目录」体验。 */
+    function initTocOpen() {
         var details = document.querySelector('.toc details');
         if (!details) return;
-        if (window.matchMedia('(max-width: 1150px)').matches) {
-            details.removeAttribute('open');
+        var wide = window.matchMedia('(min-width: 1151px)');
+        if (wide.matches) details.setAttribute('open', '');
+        if (wide.addEventListener) {
+            wide.addEventListener('change', function (e) {
+                if (e.matches) details.setAttribute('open', '');
+                else details.removeAttribute('open');
+            });
         }
     }
 
@@ -94,11 +104,11 @@
         document.addEventListener('DOMContentLoaded', function () {
             initScrollSpy();
             initTables();
-            initMobileToc();
+            initTocOpen();
         });
     } else {
         initScrollSpy();
         initTables();
-        initMobileToc();
+        initTocOpen();
     }
 })();

@@ -1,0 +1,46 @@
+{{- /* ============================================================
+       相关阅读（2026-12 新增）
+       目的：文章页原本只有标签，读完没有「下一篇看什么」的出口。
+       规则（不用 Hugo 的 related 配置，避免阈值难调）：
+         1. 只在 posts 里找，排除自己和 hiddenInList；
+         2. 与当前文章有共同标签的数量记为 n，共同分类记为 c；
+         3. n 优先、c 兜底，取前 3；一条都没有就不渲染。
+       纯服务端渲染，无 JS 依赖。
+       调用：{{ partial "related.html" . }}
+       ============================================================ */ -}}
+{{- $page := . -}}
+{{- $tags := $page.Params.tags | default slice -}}
+{{- $cats := $page.Params.categories | default slice -}}
+{{- $pool := where site.RegularPages "Section" "posts" -}}
+{{- $pool = where $pool "Params.hiddenInList" "ne" true -}}
+{{- $pool = where $pool "Permalink" "ne" $page.Permalink -}}
+
+{{- $scored := slice -}}
+{{- range $pool -}}
+  {{- $n := len (intersect $tags (.Params.tags | default slice)) -}}
+  {{- $c := len (intersect $cats (.Params.categories | default slice)) -}}
+  {{- if or (gt $n 0) (gt $c 0) -}}
+    {{- $scored = $scored | append (dict "p" . "n" $n "c" $c) -}}
+  {{- end -}}
+{{- end -}}
+{{- $scored = sort $scored "n" "desc" -}}
+
+{{- with first 3 $scored }}
+<section class="related" aria-labelledby="related-title">
+  <h2 class="related-title" id="related-title">相关阅读</h2>
+  <ul class="related-list">
+    {{- range . }}
+    {{- $p := .p }}
+    <li class="related-item">
+      <a href="{{ $p.RelPermalink }}">
+        <span class="related-name">{{ $p.Title }}</span>
+        <span class="related-meta">
+          <time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "2006-01-02" }}</time>
+          {{- with $p.Params.categories }}<span class="related-cat">{{ index . 0 }}</span>{{ end -}}
+        </span>
+      </a>
+    </li>
+    {{- end }}
+  </ul>
+</section>
+{{- end -}}

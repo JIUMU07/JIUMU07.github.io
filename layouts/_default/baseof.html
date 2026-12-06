@@ -14,12 +14,11 @@
 
 <head>
     {{- partial "head.html" . }}
-    {{- $searchUI := site.Params.pagefind.searchUI | default "modal" -}}
-    {{- if ne $searchUI "off" -}}
-    {{- /* B-10: Pagefind CSS 不阻塞首屏；JS module 本身延迟执行 */ -}}
-    <link rel="preload" href="/pagefind/pagefind-component-ui.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link href="/pagefind/pagefind-component-ui.css" rel="stylesheet"></noscript>
-    {{- end -}}
+    {{- /* 2026-12：Pagefind 的 CSS（约 43KB）移出首屏。
+       原先是 preload + onload 切 stylesheet，虽然不阻塞渲染，但仍占用首屏
+       带宽并触发一次额外的样式重算；搜索是低频操作，改为首次打开搜索时
+       和 JS 一起按需加载（见下方 __pfLoad）。无 JS 时搜索本身不可用，
+       因此也不再输出 noscript 样式表。 */ -}}
 </head>
 
 {{- if (or (ne .Kind `page` ) (eq .Layout `archives`) (eq .Layout `search`)) }}
@@ -60,37 +59,55 @@
     </script>
     <script>
     // B-10: Pagefind 默认不加载；点击搜索图标 / Ctrl+K / /search/ 页才拉 JS。
+    // 2026-12: CSS 也改成同一时机按需注入（与 JS 并行请求），首屏不再为搜索付出 43KB。
     window.__pfLoad = function () {
         if (window.__pfPromise) return window.__pfPromise;
-        window.__pfPromise = new Promise(function (resolve, reject) {
-            var s = document.createElement('script');
-            s.type = 'module';
-            s.src = '/pagefind/pagefind-component-ui.js';
-            s.onload = function () {
-                function patch() {
-                    if (!window.PagefindComponents || !window.PagefindComponents.getInstanceManager) return false;
-                    var inst = window.PagefindComponents.getInstanceManager().getInstance('default');
-                    if (!inst || inst.__cjkPatched) return true;
-                    inst.__cjkPatched = true;
-                    var orig = inst.triggerSearch.bind(inst);
-                    inst.triggerSearch = function (term) {
-                        try {
-                            term = String(term == null ? '' : term)
-                                .replace(/([\u3400-\u9fff\uf900-\ufaff])(?=[\u3400-\u9fff\uf900-\ufaff])/g, '$1 ');
-                        } catch (e) {}
-                        return orig(term);
-                    };
-                    return true;
-                }
-                if (!patch()) {
-                    var timer = setInterval(function () { if (patch()) clearInterval(timer); }, 50);
-                    setTimeout(function () { clearInterval(timer); }, 10000);
-                }
-                resolve();
-            };
-            s.onerror = reject;
-            document.body.appendChild(s);
-        });
+
+        function loadCss() {
+            return new Promise(function (res) {
+                if (document.querySelector('link[data-pf-css]')) return res();
+                var l = document.createElement('link');
+                l.rel = 'stylesheet';
+                l.href = '/pagefind/pagefind-component-ui.css';
+                l.setAttribute('data-pf-css', '1');
+                l.onload = l.onerror = function () { res(); };
+                document.head.appendChild(l);
+            });
+        }
+
+        function loadJs() {
+            return new Promise(function (resolve, reject) {
+                var s = document.createElement('script');
+                s.type = 'module';
+                s.src = '/pagefind/pagefind-component-ui.js';
+                s.onload = function () {
+                    function patch() {
+                        if (!window.PagefindComponents || !window.PagefindComponents.getInstanceManager) return false;
+                        var inst = window.PagefindComponents.getInstanceManager().getInstance('default');
+                        if (!inst || inst.__cjkPatched) return true;
+                        inst.__cjkPatched = true;
+                        var orig = inst.triggerSearch.bind(inst);
+                        inst.triggerSearch = function (term) {
+                            try {
+                                term = String(term == null ? '' : term)
+                                    .replace(/([\u3400-\u9fff\uf900-\ufaff])(?=[\u3400-\u9fff\uf900-\ufaff])/g, '$1 ');
+                            } catch (e) {}
+                            return orig(term);
+                        };
+                        return true;
+                    }
+                    if (!patch()) {
+                        var timer = setInterval(function () { if (patch()) clearInterval(timer); }, 50);
+                        setTimeout(function () { clearInterval(timer); }, 10000);
+                    }
+                    resolve();
+                };
+                s.onerror = reject;
+                document.body.appendChild(s);
+            });
+        }
+
+        window.__pfPromise = Promise.all([loadCss(), loadJs()]);
         return window.__pfPromise;
     };
 

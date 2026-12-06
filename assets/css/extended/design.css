@@ -290,6 +290,43 @@ button.menu-toggle {
     gap: 14px;
     font-size: 13px;
 }
+/* 首屏分类入口：告诉第一次来的人「这里有什么、从哪进」 */
+.hero-topics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+}
+.hero-topic {
+    display: inline-block;
+    padding: 3px 12px;
+    font-size: 13px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    text-decoration: none;
+}
+.hero-topic:hover {
+    background: var(--accent);
+    color: #fff;
+}
+:root[data-theme="dark"] .hero-topic:hover {
+    color: var(--paper);
+}
+.hero-topic .count {
+    opacity: 0.6;
+    margin-inline-start: 3px;
+}
+.hero-all {
+    font-size: 13px;
+    color: var(--accent);
+    text-decoration: none;
+}
+.hero-all:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
 .hero-links a {
     color: var(--accent);
     text-decoration: none;
@@ -397,44 +434,6 @@ body.home-profile .main {
     }
     .home-sidebar {
         position: static;
-    }
-}
-
-/* 小屏（基线移植：手机排版 + 隐藏「最新」徽章） */
-@media (max-width: 700px) {
-    .home-hero {
-        gap: 14px;
-        margin: 24px 0 20px;
-    }
-    .hero-avatar {
-        width: 56px;
-        height: 56px;
-    }
-    .hero-name {
-        font-size: 22px;
-    }
-    .hero-links {
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-    .entry-badge {
-        display: none;
-    }
-    .post-content {
-        font-size: 16px;
-        line-height: 1.8;
-    }
-    .post-title {
-        font-size: 26px;
-    }
-    .post-content h2 {
-        font-size: 22px;
-    }
-    .post-content h3 {
-        font-size: 19px;
-    }
-    .post-entry {
-        padding: 18px;
     }
 }
 
@@ -579,9 +578,10 @@ body:not(.home-profile) {
     border-inline-start-color: var(--accent);
     font-weight: 600;
 }
-/* TOC：去掉列表圆点，只保留 active 左边线，避免圆点和竖线叠成「├」 */
-.toc .inner > ul,
-.toc .inner ul ul {
+/* TOC：去掉列表圆点，只保留 active 左边线，避免圆点和竖线叠成「├」
+   注意：Hugo 原生 .TableOfContents 会在 <ul> 外面套一层 <nav>，
+   所以这里用后代选择器 .inner ul，而不是 .inner > ul（原选择器会漏掉）。 */
+.toc .inner ul {
     list-style: none;
     margin: 0;
     padding-left: 0;
@@ -716,4 +716,108 @@ body:not(.home-profile) {
 /* 隐藏第三方阅读扩展注入的白色返回顶部按钮（站点已有 #top-link） */
 #bpTop {
     display: none !important;
+}
+
+/* ---------- 11. 相关阅读（2026-12） ---------- */
+.related {
+    margin: 34px 0 8px;
+}
+.related-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin: 0 0 2px;
+}
+.related-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.related-item a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+}
+.related-item:first-child a {
+    border-top: 1px solid var(--line);
+}
+.related-item a:hover .related-name {
+    color: var(--accent);
+}
+.related-name {
+    font-size: 15px;
+    line-height: 1.6;
+}
+.related-meta {
+    flex: none;
+    display: flex;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+}
+.related-cat {
+    color: var(--accent);
+}
+
+/* ---------- 10. 小屏排版（≤700px） ----------
+   注意：这一块必须放在文件最后。
+   原先它在「7. 文章页」之前，而第 7 节又重写了 .post-title / .post-content h2/h3
+   的字号，同等特异性下后出现的规则胜出，导致手机上文章标题仍按 34px、
+   h2 仍按 26px 渲染（360px 下标题占 3 行、首屏被吃掉）。移到最后后
+   小屏字号才真正生效。 */
+/* 小屏（基线移植：手机排版 + 隐藏「最新」徽章） */
+@media (max-width: 700px) {
+    /* 副标变长后（补了「写什么」），头像居中会飘在文字中间，改为顶部对齐 */
+    .home-hero {
+        gap: 14px;
+        margin: 24px 0 20px;
+        align-items: flex-start;
+    }
+    .hero-avatar {
+        width: 56px;
+        height: 56px;
+        margin-top: 2px;
+    }
+    .hero-name {
+        font-size: 22px;
+    }
+    .hero-links {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .entry-badge {
+        display: none;
+    }
+    /* 中文长文在手机上 17px / 1.85 更好读，与桌面一致（原先 16px 偏紧） */
+    .post-content {
+        font-size: 17px;
+        line-height: 1.85;
+    }
+    .post-title {
+        font-size: 26px;
+    }
+    .post-content h2 {
+        font-size: 22px;
+    }
+    .post-content h3 {
+        font-size: 19px;
+    }
+    .post-entry {
+        padding: 18px;
+    }
+    /* 手机上页头的月亮按钮一直在，右下角再挂一个悬浮的同一功能按钮是重复的，
+       而且会盖住正文底部（相关阅读的日期/分类）。这里只保留返回顶部。 */
+    #theme-toggle-fixed {
+        display: none !important;
+    }
+    /* 给「相关阅读」和页脚之间留出空间，避免最后一条被返回顶部按钮压住 */
+    .related {
+        padding-bottom: 34px;
+    }
 }

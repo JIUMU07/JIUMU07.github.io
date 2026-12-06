@@ -1,13 +1,29 @@
 {{- /* 首页 hero —— 合并结果：基线结构（头像 + GitHub/RSS 链接，副标取 _index.md）
        + design 分支的衬线字标样式（design.css）。
-       头像资源 static/images/avatar.png 由基线快照提供，必须保留。 */ -}}
+       2026-12：首屏补「写什么 / 从哪读」——副标写明主题范围，
+       下面加分类入口（点进去就是该类文章列表）和「全部文章」，
+       让第一次来的人在首屏就能挑一个入口看。
+       头像走 assets 管线（static/images 已挂载到 assets/images），
+       生成 144px WebP；原 PNG 仍是 /images/avatar.png，可继续被外部引用。 */ -}}
 {{- $name := site.Params.label.text | default site.Title -}}
 {{- $tagline := .Content | plainify | strings.TrimSpace -}}
+{{- $avatar := resources.Get "images/avatar.png" -}}
 <section class="home-hero">
+  {{- with $avatar -}}
+  {{- $av := .Resize "144x webp q88" -}}
+  <img class="hero-avatar" src="{{ $av.RelPermalink }}" alt="{{ $name }}" width="72" height="72" loading="eager" decoding="async">
+  {{- else -}}
   <img class="hero-avatar" src="{{ "images/avatar.png" | relURL }}" alt="{{ $name }}" width="72" height="72" loading="eager">
+  {{- end -}}
   <div class="hero-body">
     <h1 class="hero-name">{{ $name }}</h1>
     <p class="hero-desc">{{ if $tagline }}{{ $tagline }}{{ else }}{{ site.Params.description }}{{ end }}</p>
+    <nav class="hero-topics" aria-label="文章分类">
+      {{- range site.Taxonomies.categories.ByCount -}}
+      <a class="hero-topic" href="{{ .Page.RelPermalink }}">{{ .Page.LinkTitle }}<span class="count">{{ .Count }}</span></a>
+      {{- end -}}
+      <a class="hero-all" href="{{ "/posts/" | relLangURL }}">全部文章 →</a>
+    </nav>
     <div class="hero-links">
       <a href="https://github.com/JIUMU07" target="_blank" rel="noopener">GitHub</a>
       <a href="{{ "index.xml" | relURL }}">RSS</a>
