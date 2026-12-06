@@ -1,0 +1,28 @@
+{{- /* ============================================================
+       项目级覆盖：themes/jijian/layouts/partials/toc.html
+       改动理由（2026-12 优化）：
+       1) 改用 Hugo 原生 .TableOfContents 渲染目录，替换原模板用正则
+          扫描 .Content 里 <h2>…</h6> 再拼 <ul> 的写法 —— 原写法对嵌套
+          标题、非 ASCII、自定义 id 都脆弱，构建时也要重复正则匹配。
+       2) <details> 默认「折叠」输出。
+          原模板按 TocOpen 默认输出 open，再由 article.js 在
+          DOMContentLoaded 里 removeAttribute('open')。≤1150px 时 TOC 位于
+          文档流内（正文上方），收起会让整篇文章上移约 1000px，
+          Lighthouse 移动端 CLS 0.49（远超 0.1）。
+          现在窄屏首屏就是收起状态，不需要任何 DOM 变更；宽屏 TOC 是
+          position:fixed 侧栏，由 article.js 在加载后展开，不产生布局位移。
+       3) 文案仍取 i18n "toc"（zh-cn 为「目录」），便于换语言。
+       ============================================================ */ -}}
+{{- $toc := .TableOfContents -}}
+{{- if and (ne $toc "") (in $toc "<li>") -}}
+<div class="toc">
+    <details>
+        <summary>
+            <span class="details">{{- i18n "toc" | default "目录" }}</span>
+        </summary>
+        <div class="inner">
+            {{- $toc -}}
+        </div>
+    </details>
+</div>
+{{- end -}}
