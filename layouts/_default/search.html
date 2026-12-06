@@ -1,0 +1,94 @@
+{{- /* /search/ —— 用 Pagefind Component UI 渲染整页搜索结果。
+       2026-12：原先这里引 /pagefind/pagefind-ui.js（旧版 PagefindUI），而全站
+       其余入口用的是 component UI 的 <pagefind-modal>。两套 UI 在同一页共存会
+       抢同一个 pagefind 核心：线上实测旧 UI 首个实例永远停在「正在搜索」、
+       0 条结果（同页 modal 正常、同页新建干净实例也正常），且旧 UI 没有中文
+       单字切分补丁，中文查询本就不通。
+       现在本页改为 component UI 的原生组合：input + summary + results，
+       共用 baseof 里那个带 CJK 补丁的 default 实例，样式/文案/暗色都与弹窗一致。 */ -}}
+{{- define "main" }}
+
+<header class="page-header">
+    <h1 style="text-align: center;">{{- (printf "%s&nbsp;" .Title ) | htmlUnescape -}}
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+    </h1>
+    {{- if .Description }}
+    <div class="post-description">
+        {{ .Description }}
+    </div>
+    {{- end }}
+</header>
+
+{{- $placeholder := .Params.placeholder | default (T `search_placeholder`) | default (printf `%s ↵` .Title) }}
+<div class="search-page">
+    <pagefind-input placeholder="{{ $placeholder }}" autofocus></pagefind-input>
+    <pagefind-summary default-message="输入关键词搜索站内文章，中文可以搜任意片段"></pagefind-summary>
+    <pagefind-results></pagefind-results>
+</div>
+
+<noscript>
+    <p class="search-noscript">
+        站内搜索需要 JavaScript。可以直接<a href="{{ "/posts/" | relLangURL }}">按时间浏览全部文章</a>，
+        或订阅 <a href="{{ "index.xml" | relURL }}">RSS</a>。
+    </p>
+</noscript>
+
+<script>
+    /* ?q= 深链：/search/?q=关键词 直接出结果，并把地址栏同步成当前查询词，
+       方便复制分享。组件是自定义元素，需等它升级完成后再写入输入框。 */
+    (function () {
+        function readQ() {
+            try { return (new URLSearchParams(location.search).get('q') || '').trim(); }
+            catch (e) { return ''; }
+        }
+        function apply() {
+            var q = readQ();
+            if (!q) return;
+            var input = document.querySelector('.search-page input');
+            if (!input || input.value === q) return;
+            input.value = q;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        function syncUrl() {
+            var input = document.querySelector('.search-page input');
+            if (!input) return;
+            var q = (input.value || '').trim();
+            if (q === readQ()) return;
+            try {
+                var url = q ? '?q=' + encodeURIComponent(q) : location.pathname;
+                history.replaceState(null, '', url);
+            } catch (e) {}
+        }
+        function bind() {
+            var host = document.querySelector('.search-page');
+            if (!host) return;
+            apply();
+            if (host.__qBound) return;
+            host.__qBound = true;
+            /* input 事件会冒泡，挂在容器上，组件重建内部 input 也不会丢监听 */
+            host.addEventListener('input', function () { setTimeout(syncUrl, 300); });
+        }
+        /* 这段脚本在 <main> 里，早于 baseof 末尾定义的 __pfLoad，
+           必须等 DOM 就绪后轮询，不能直接判断。 */
+        function boot() {
+            if (!window.__pfLoad) { setTimeout(boot, 60); return; }
+            window.__pfLoad().then(function () {
+                if (window.customElements && customElements.whenDefined) {
+                    customElements.whenDefined('pagefind-input').then(function () { setTimeout(bind, 0); });
+                }
+                setTimeout(bind, 0);
+            }).catch(function () {});
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', boot);
+        } else {
+            boot();
+        }
+    })();
+</script>
+
+{{- end }}{{/* end main */}}

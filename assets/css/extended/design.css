@@ -781,6 +781,41 @@ body:not(.home-profile) {
     color: var(--accent);
 }
 
+/* ---------- 9.9 搜索页 /search/（Pagefind component UI） ----------
+   页面本体由 <pagefind-input/summary/results> 三个组件拼成，样式以组件自带的
+   --pf-* 变量为准；这里只做三件事：与正文列同宽、把组件映射到本站令牌、
+   给「找到 N 条」留出间距。 */
+.search-page {
+    /* .main 是 column flex：只写 margin:auto 会让它缩成内容宽度（实测 252px），
+       必须显式 width:100% 再被 max-width 收住。 */
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    --pf-font: var(--font-sans);
+    --pf-border: var(--line);
+    --pf-border-focus: var(--accent);
+    --pf-border-radius: var(--radius);
+    --pf-mark: var(--accent-soft);
+}
+.search-page pagefind-input,
+.search-page pagefind-summary,
+.search-page pagefind-results {
+    display: block;
+}
+.search-page pagefind-summary {
+    margin: 16px 0 4px;
+    font-size: 14px;
+    color: var(--muted);
+}
+.search-noscript {
+    width: 100%;
+    max-width: 720px;
+    margin: 24px auto 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.8;
+}
+
 /* ---------- 10. 小屏排版（≤700px） ----------
    注意：这一块必须放在文件最后。
    原先它在「7. 文章页」之前，而第 7 节又重写了 .post-title / .post-content h2/h3
