@@ -824,6 +824,26 @@ body:not(.home-profile) {
     line-height: 1.8;
 }
 
+/* 页头「搜索 + 放大镜」：原来模板写的是
+   <h1 style="text-align:center">搜索&nbsp;<svg>，
+   内联样式绕过令牌、字号一变就得回模板改。改成类 + 图标左边距：
+   0.276em 是 40px 字号下一个空格的实际 advance（11.04px），
+   与原先 &nbsp; 撑出的间距一致，小屏字号缩小时按比例跟着缩。 */
+.search-title {
+    text-align: center;
+}
+
+.search-title svg {
+    margin-left: 0.276em;
+}
+
+/* 弹窗（全站页头放大镜 / Ctrl+K）里的命中词与搜索页统一。
+   --pf-mark 是 <mark> 的「文字色」，不设时组件退回继承正文色
+   （亮色 #1a1a1a、暗色 #e5e5e5），和 /search/ 的 accent 蓝不是一套。 */
+pagefind-modal {
+    --pf-mark: var(--accent);
+}
+
 /* ---------- 10. 小屏排版（≤700px） ----------
    注意：这一块必须放在文件最后。
    原先它在「7. 文章页」之前，而第 7 节又重写了 .post-title / .post-content h2/h3
