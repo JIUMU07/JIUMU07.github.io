@@ -7,14 +7,15 @@ categories: ["教程", "联机"]
 tags: ["EasyTier", "虚拟局域网", "联机", "Minecraft", "内网穿透"]
 ShowToc: true
 cover:
-  image: "/images/covers/easytier-join-me.jpg"
+  image: "/images/covers/easytier.jpg"
   alt: "EasyTier 联机封面"
+  credit: "Photo: Unsplash"
 summary: 给朋友看的 EasyTier 接入指南：装客户端、加入我的网络、确认虚拟 IP，然后像局域网一样连进我的游戏。网络密钥不公开，只私发。
 ---
 
 想一起玩，但不想把游戏端口直接暴露到公网，也不想折腾端口映射？用 EasyTier 把我们的电脑组进同一个虚拟局域网就行。
 
-这篇是给朋友看的操作版，不讲原理；想了解 EasyTier 怎么工作、怎么自建中继，可以看另一篇长文：[用 EasyTier 把服务器、电脑、手机组进同一个虚拟局域网](/posts/easytier-guide/)。
+这篇是教学版，不讲原理；想了解 EasyTier 怎么工作、怎么自建中继，可以看另一篇长文：[用 EasyTier 把服务器、电脑、手机组进同一个虚拟局域网](/posts/easytier-guide/)。
 
 ## 一、你会拿到什么
 
@@ -25,7 +26,6 @@ summary: 给朋友看的 EasyTier 接入指南：装客户端、加入我的网�
 | 网络名 | `jm-net-o1dw` |
 | 网络密钥 | **不公开，私发** |
 | 中继节点 | `tcp://43.155.201.213:11010` |
-| 备用 WSS（5G/热点连不上 11010 时） | `wss://huangth.xyz/` |
 | 我的节点名 | `hth` |
 | 我的虚拟 IP | 固定为 `10.126.126.50`；朋友连接后以 `easytier-cli peer` 里 `hth` 的实际 IP 为准 |
 | 游戏端口 | Minecraft 默认 `25565`；其他游戏以我发的端口为准 |
@@ -81,18 +81,6 @@ summary: 给朋友看的 EasyTier 接入指南：装客户端、加入我的网�
 | 虚拟 IP | 朋友留空，自动分配；我这台取消 DHCP，地址填 `10.126.126.50`，右侧前缀填 `24`（地址框不要带 `/24`） |
 
 填完先点「保存配置」，再启动这个网络；状态从「已停止」变成运行中才算开始连接。
-
-### 如果 5G/热点连不上 11010
-
-有些运营商/热点会封非标准端口，表现是 TCP `ConnectionRefused` 或 UDP `timeout`，服务端日志里完全没有你的连接。
-
-这时把「初始节点」换成：
-
-```text
-wss://huangth.xyz/
-```
-
-Android 客户端会把 WSS 的默认端口归一成 **11012**，所以服务器必须放行 11012/TCP。填 `wss://huangth.xyz/` 即可，不要强行写 `:443`。
 
 ### 方式 B：命令行
 
