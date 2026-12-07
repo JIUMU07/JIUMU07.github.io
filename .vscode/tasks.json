@@ -24,6 +24,24 @@
             }
         },
         {
+            "label": "发布到服务器 + 推 GitHub",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "publish-and-push.ps1"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            }
+        },
+        {
             "label": "hugo: 本地预览（含草稿）",
             "type": "shell",
             "command": "hugo server -D --disableFastRender",
