@@ -33,14 +33,16 @@ if ($dirty.Count -eq 0) {
     exit 0
 }
 
-Write-Host "本次将提交以下改动：" -ForegroundColor Yellow
-git --no-pager -c core.quotepath=false diff --name-status HEAD
-
 git add -A
 if ($LASTEXITCODE -ne 0) {
     Write-Host "git add 失败" -ForegroundColor Red
     exit 1
 }
+
+# 先 add 再列清单：git diff HEAD 看不到未跟踪文件，新文章是 untracked，
+# 用 diff --cached 才能把「真正要提交的东西」完整列出来。
+Write-Host "本次将提交以下改动：" -ForegroundColor Yellow
+git --no-pager -c core.quotepath=false diff --cached --name-status
 
 # 提交信息：优先用本次新增/修改的文章名，否则退回时间戳
 $posts = @(git -c core.quotepath=false diff --cached --name-only --diff-filter=A -- content/posts)
